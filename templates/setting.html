@@ -1,0 +1,129 @@
+<div id="settings-main-panel" class="main-panel" style="display:none;">
+
+          <!-- Backup -->
+          <div id="settings-backup-panel" class="sub-panel active">
+            <div class="form-card">
+              <div class="form-title"><i class="ti ti-database-export"></i> Data Backup</div>
+              <div style="margin-bottom:1rem"><p style="color:var(--color-text-secondary);font-size:13px;margin-bottom:12px">Create a complete backup of your database. Backups are stored in the 'backups' folder with timestamps.</p><button class="add-btn" onclick="createBackup()"><i class="ti ti-database"></i> Create Backup Now</button></div>
+              <div id="backup-list"><div style="font-size:13px;color:var(--color-text-tertiary)">Loading backups...</div></div>
+            </div>
+          </div>
+
+          <!-- Export -->
+          <div id="settings-export-panel" class="sub-panel" style="display:none;">
+            <div class="form-card">
+              <div class="form-title"><i class="ti ti-file-export"></i> Data Export</div>
+              <div style="margin-bottom:1rem"><p style="color:var(--color-text-secondary);font-size:13px;margin-bottom:12px">Download a full backup file of the entire database. Use this same file later to restore everything via Import.</p><button class="add-btn" id="export-download-btn" onclick="exportBackupWithProgress()"><i class="ti ti-file-export"></i> Download Full Backup</button>
+              <div id="export-progress-wrap" style="display:none;margin-top:14px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                  <span id="export-progress-label" style="font-size:12px;color:var(--color-text-secondary)">Preparing download...</span>
+                  <span id="export-progress-pct" style="font-size:12px;font-weight:600;color:var(--color-accent)">0%</span>
+                </div>
+                <div style="height:6px;background:var(--color-border-secondary);border-radius:99px;overflow:hidden">
+                  <div id="export-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--color-accent),var(--color-accent-hover,#60a5fa));border-radius:99px;transition:width 0.2s ease"></div>
+                </div>
+              </div></div>
+            </div>
+          </div>
+
+          <!-- Import -->
+          <div id="settings-import-panel" class="sub-panel" style="display:none;">
+            <div class="form-card">
+              <div class="form-title"><i class="ti ti-file-import"></i> Data Import</div>
+              <div style="margin-bottom:1rem"><p style="color:var(--color-text-secondary);font-size:13px;margin-bottom:12px">Import a backup file (.zip made by this app, or an older .sql file). If the database doesn't exist, it will be created fresh from this file. If it already exists, all of its current data will be replaced with this file's data.</p><input type="file" id="import-file" accept=".zip,.sql" style="margin-bottom:12px;display:block"/><button class="add-btn" onclick="importBackup()"><i class="ti ti-upload"></i> Import Backup</button></div>
+            </div>
+          </div>
+
+          <!-- Import Old Data -->
+          <div id="settings-import-old-data-panel" class="sub-panel" style="display:none;">
+            <div class="form-card">
+              <div class="form-title"><i class="ti ti-file-spreadsheet"></i> Import Old Data (.xlsx)</div>
+              <p style="color:var(--color-text-secondary);font-size:13px;margin-bottom:10px">Replace the whole Old Data table (shown under Items &amp; Stock &rarr; Old data stock) with an Excel file. Currently stored: <b id="odi-current-rows" style="color:var(--color-text-primary)">&mdash;</b> rows.</p>
+              <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:12px;line-height:1.7">
+                The file must follow these rules, otherwise nothing is changed:<br>
+                &bull; Only <b>one sheet</b>.<br>
+                &bull; The first row must have exactly these column names, with no extra columns:<br>
+                &nbsp;&nbsp;<code>Uniqee_ID</code>, <code>ItemCode</code>, <code>Barcode</code>, <code>Size</code>, <code>Purchase MRP</code>, <code>Sale MRP</code>, <code>Remaining Pieces</code>, <code>Sold Pieces</code>, <code>Is_return</code><br>
+                &bull; <code>Uniqee_ID</code> and <code>Barcode</code> values must be <b>unique</b>; <code>Uniqee_ID</code> and <code>ItemCode</code> are required; numbers must be numbers.
+              </div>
+              <div style="padding:10px 12px;border-radius:8px;background:var(--color-background-danger);color:var(--color-text-danger);font-size:12px;margin-bottom:12px">
+                <b>Overwrite warning:</b> all existing Old Data is replaced. A backup of the current table is saved in the <code>backups</code> folder first, and restored automatically if the import fails.
+              </div>
+              <input type="file" id="odi-file" accept=".xlsx" style="margin-bottom:12px;display:block"/>
+              <button class="add-btn" id="odi-overwrite-btn" onclick="overwriteOldData()" style="background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 4px 12px rgba(220,38,38,0.25)"><i class="ti ti-upload"></i> Overwrite Data</button>
+              <div id="odi-result" style="display:none;margin-top:16px"></div>
+            </div>
+
+            <div class="form-card">
+              <div class="form-title"><i class="ti ti-barcode"></i> Last Barcode Number</div>
+              <p style="color:var(--color-text-secondary);font-size:13px;margin-bottom:10px">New purchase items get barcodes starting from <b>Last Barcode + 1</b>. Change this only if you need to move the counter.</p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px 28px;font-size:13px;color:var(--color-text-secondary);margin-bottom:12px">
+                <div>Last barcode: <b id="odi-last-barcode" style="color:var(--color-text-primary)">&mdash;</b></div>
+                <div>Next barcode: <b id="odi-next-barcode" style="color:var(--color-text-primary)">&mdash;</b></div>
+                <div>Highest in Old Data: <b id="odi-max-old-barcode" style="color:var(--color-text-primary)">&mdash;</b></div>
+                <div>Highest in purchased stock: <b id="odi-max-purchase-barcode" style="color:var(--color-text-primary)">&mdash;</b></div>
+              </div>
+              <div id="odi-barcode-warn" style="display:none;padding:10px 12px;border-radius:8px;background:var(--color-background-info);color:var(--color-text-info);font-size:12px;margin-bottom:12px"></div>
+              <div class="fields" style="grid-template-columns:minmax(200px,320px);">
+                <div class="field"><label>New last barcode number</label><input id="odi-new-last-barcode" type="text" inputmode="numeric" placeholder="e.g. 18000" maxlength="12"/></div>
+              </div>
+              <button class="add-btn" onclick="saveLastBarcode()"><i class="ti ti-check"></i> Update Last Barcode</button>
+              <div style="font-size:12px;color:var(--color-text-tertiary);margin-top:10px">It cannot be lower than the highest barcode already used by purchased items.</div>
+            </div>
+          </div>
+
+          <!-- Users -->
+          <div id="settings-users-panel" class="sub-panel" style="display:none;">
+            <div class="form-card">
+              <div class="form-title"><i class="ti ti-users-group"></i> Manage Users</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:1rem">
+                <div>
+                  <h4 style="font-size:14px;color:var(--color-text-primary);margin-bottom:8px">Add User</h4>
+                  <div class="fields" style="grid-template-columns:1fr 1fr;"><div class="field"><label>Username *</label><input id="user-new-username" type="text" placeholder="e.g. staff1"/></div><div class="field"><label>Password *</label><input id="user-new-password" type="password" placeholder="At least 6 characters"/></div><div class="field"><label>Role</label><select id="user-new-role"><option value="user">User</option><option value="admin">Admin</option></select></div></div>
+                  <button class="add-btn" onclick="addUser()"><i class="ti ti-plus"></i> Add User</button>
+                </div>
+                <div><h4 style="font-size:14px;color:var(--color-text-primary);margin-bottom:8px">User List</h4><div id="user-list" style="font-size:13px;color:var(--color-text-secondary)">Loading users...</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thermal Printer -->
+          <div id="settings-thermal-printer-panel" class="sub-panel" style="display:none;">
+            <div class="form-card">
+              <div class="form-title"><i class="ti ti-printer"></i> Manage Thermal Printer</div>
+              <p style="color:var(--color-text-secondary);font-size:13px;margin-bottom:12px">Choose how the printer is connected. <b>COM port</b> (recommended) works with the normal Epson driver: pick the port shown in Device Manager &gt; Ports (COM &amp; LPT), e.g. <i>TM-T88IV (COM6)</i>. <b>Direct USB</b> needs a WinUSB driver (Zadig) and the VID / PID.</p>
+                <div class="fields" style="grid-template-columns:1fr 1fr;">
+                <div class="field" style="grid-column:span 2"><label>Connection</label><select id="tp-connection" onchange="tpToggleConnection()"><option value="com">COM port (Epson driver / USB-serial)</option><option value="usb">Direct USB (VID / PID, WinUSB)</option></select></div>
+                <div class="field tp-com"><label>COM Port *</label><div style="display:flex;gap:6px"><input id="tp-com-port" type="text" placeholder="e.g. COM6" maxlength="20" list="tp-com-list" style="flex:1"/><button type="button" class="add-btn" onclick="tpDetectPorts()" title="Detect COM ports"><i class="ti ti-refresh"></i></button></div><datalist id="tp-com-list"></datalist></div>
+                <div class="field tp-com"><label>Baud Rate</label><select id="tp-baud"><option value="9600">9600</option><option value="19200">19200</option><option value="38400">38400</option><option value="57600">57600</option><option value="115200">115200</option></select></div>
+                <div class="field tp-usb" style="display:none"><label>Vendor ID (VID) *</label><input id="tp-vid" type="text" placeholder="e.g. 0416" maxlength="10"/></div>
+                <div class="field tp-usb" style="display:none"><label>Product ID (PID) *</label><input id="tp-pid" type="text" placeholder="e.g. 5011" maxlength="10"/></div>
+                <div class="field"><label>Paper Width</label><select id="tp-paper-width"><option value="80">80 mm</option><option value="58">58 mm</option></select></div>
+                <div class="field"><label>Auto Cut</label><select id="tp-auto-cut"><option value="1">Yes</option><option value="0">No</option></select></div>
+                <div class="field" style="grid-column:span 2"><label>Print receipt on Save Sale</label><select id="tp-enabled"><option value="1">Enabled (thermal printer)</option><option value="0">Disabled (use browser print)</option></select></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="add-btn" onclick="saveThermalPrinter()"><i class="ti ti-check"></i> Save Printer Settings</button>
+                <button class="add-btn" onclick="testThermalPrinter()"><i class="ti ti-printer"></i> Print Test Page</button>
+              </div>
+              <div id="tp-status" style="font-size:13px;margin-top:10px"></div>
+            </div>
+          </div>
+
+          <!-- Shop Info -->
+          <div id="settings-shop-info-panel" class="sub-panel" style="display:none;">
+            <div class="form-card">
+              <div class="form-title"><i class="ti ti-building-store"></i> Shop Info (for Sale Receipts)</div>
+              <p style="color:var(--color-text-secondary);font-size:13px;margin-bottom:12px">These details will be printed at the top of the Sale Receipt.</p>
+              <div class="fields" style="grid-template-columns:1fr 1fr;">
+                <div class="field"><label>Shop Name</label><input id="shop-name" type="text" placeholder="e.g. Sharma Garments"/></div>
+                <div class="field"><label>Phone</label><input id="shop-phone" type="text" placeholder="e.g. 9876543210"/></div>
+                <div class="field" style="grid-column:span 2"><label>Address</label><input id="shop-address" type="text" placeholder="e.g. Shop No.5, Main Market, Pune"/></div>
+                <div class="field"><label>GST No.</label><input id="shop-gst" type="text" placeholder="e.g. 27ABCDE1234F1Z5"/></div>
+                <div class="field"><label>Receipt Footer Note</label><input id="shop-footer" type="text" placeholder="e.g. Thank you! Visit again"/></div>
+              </div>
+              <button class="add-btn" onclick="saveShopInfo()"><i class="ti ti-check"></i> Save Shop Info</button>
+            </div>
+          </div>
+
+        </div>
